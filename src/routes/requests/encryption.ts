@@ -39,8 +39,10 @@ type GenerateAppEncryptionQrPayload = {
   redirects?: unknown;
 };
 
-function parseOptionalZAddress(value: unknown, fieldName: string): SaplingPaymentAddress | undefined {
-  if (value == null || value === "") return undefined;
+function parseRequiredZAddress(value: unknown, fieldName: string): SaplingPaymentAddress {
+  if (value == null || value === "") {
+    throw new ValidationError(`${fieldName} is required: Verus Mobile rejects AppEncryptionRequests without encryptResponseToAddress.`);
+  }
   if (typeof value !== "string") {
     throw new ValidationError(`${fieldName} must be a string.`);
   }
@@ -49,9 +51,7 @@ function parseOptionalZAddress(value: unknown, fieldName: string): SaplingPaymen
     throw new ValidationError(`${fieldName} must be a valid z-address (starts with zs1).`);
   }
 
-  const retval = SaplingPaymentAddress.fromAddressString(trimmed);
-
-  return retval;
+  return SaplingPaymentAddress.fromAddressString(trimmed);
 }
 
 function parseDerivationNumber(value: unknown) {
@@ -176,7 +176,7 @@ export async function generateAppEncryptionQr(req: Request, res: Response): Prom
     const { rpcHost, rpcPort, rpcUser, rpcPassword, isTestnet } = getRpcConfig();
     const signingId = requireString(payload.signingId, "signingId");
     
-    const encryptResponseToAddress = parseOptionalZAddress(payload.encryptToZAddress, "encryptToZAddress");
+    const encryptResponseToAddress = parseRequiredZAddress(payload.encryptToZAddress, "encryptToZAddress");
     const derivationNumber = parseDerivationNumber(payload.derivationNumber);
     const derivationID = parseOptionalIAddress(payload.derivationID, "derivationID");
     const requestId = parseOptionalIAddress(payload.requestId, "requestId");
